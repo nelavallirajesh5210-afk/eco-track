@@ -1,0 +1,16 @@
+title = "EcoTrack Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow intentional public Firebase web client config and placeholder values only"
+paths = [
+  '''^\.env\.example$''',
+  '''^firebase-applet-config\.json$''',
+  '''^scripts/security-check\.sh$''',
+]
+regexes = [
+  '''MY_GEMINI_API_KEY''',
+  '''MY_APP_URL''',
+]

@@ -1,0 +1,59 @@
+name: Security & Build Verification
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan repository and history with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  security-checks:
+    name: Dependency Audit, Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check tracked files and secret patterns
+        run: bash scripts/security-check.sh --skip-build
+
+      - name: Validate TypeScript
+        run: npm run lint
+
+      - name: Validate Firestore security rules
+        run: npx eslint firestore.rules
+
+      - name: Run unit tests
+        run: npx tsx --test src/utils/carbon.test.ts src/utils/authValidation.test.ts src/utils/avatar.test.ts src/utils/onboarding.test.ts src/utils/coach.test.ts
+
+      - name: Build production bundle
+        run: npm run build

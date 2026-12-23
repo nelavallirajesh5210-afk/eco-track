@@ -1,0 +1,553 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* EcoTrack 2.0 Brand Palette */
+  --color-eco-forest: #123D2A;
+  --color-eco-forest-hover: #195138;
+  --color-eco-fresh: #4CAF70;
+  --color-eco-lime: #C6F36B;
+  --color-eco-bg: #F7F9F6;
+  --color-eco-border: #E2E8E0;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #F7F9F6;
+  color: #102018;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+html.dark body {
+  background-color: #0A1410;
+  color: #EDF4EF;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-enter {
+  animation: toastEnter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ===== EcoTrack 5.0 Cinematic Authentication Motion (compositor-only) ===== */
+
+@keyframes ecoKenBurns {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-1.4%, -1.1%, 0);
+  }
+  100% {
+    transform: scale(1.04) translate3d(1.1%, -0.4%, 0);
+  }
+}
+
+@keyframes ecoRayDriftA {
+  0% {
+    opacity: 0.28;
+    transform: rotate(-18deg) translate3d(-5%, -2%, 0) scaleY(1);
+  }
+  50% {
+    opacity: 0.46;
+    transform: rotate(-15deg) translate3d(4%, 0%, 0) scaleY(1.04);
+  }
+  100% {
+    opacity: 0.24;
+    transform: rotate(-19deg) translate3d(-3%, 1%, 0) scaleY(0.98);
+  }
+}
+
+@keyframes ecoRayDriftB {
+  0% {
+    opacity: 0.22;
+    transform: rotate(-22deg) translate3d(5%, -3%, 0);
+  }
+  50% {
+    opacity: 0.38;
+    transform: rotate(-18deg) translate3d(-4%, 1%, 0);
+  }
+  100% {
+    opacity: 0.2;
+    transform: rotate(-21deg) translate3d(2%, -1%, 0);
+  }
+}
+
+@keyframes ecoMistDrift {
+  0% {
+    transform: translate3d(-6%, 0, 0) scaleX(1.08);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(5%, -1.5%, 0) scaleX(1.14);
+    opacity: 0.34;
+  }
+  100% {
+    transform: translate3d(-4%, 0.5%, 0) scaleX(1.08);
+    opacity: 0.2;
+  }
+}
+
+@keyframes ecoMistDriftReverse {
+  0% {
+    transform: translate3d(6%, 0, 0) scaleX(1.12);
+    opacity: 0.16;
+  }
+  50% {
+    transform: translate3d(-5%, 1%, 0) scaleX(1.06);
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(4%, -0.5%, 0) scaleX(1.1);
+    opacity: 0.15;
+  }
+}
+
+@keyframes ecoFirefly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.75);
+  }
+  22% {
+    opacity: 0.72;
+  }
+  55% {
+    opacity: 0.35;
+    transform: translate3d(var(--ff-dx, 10px), -18px, 0) scale(1.05);
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--ff-dx, 10px) * -0.5), -44px, 0) scale(0.7);
+  }
+}
+
+@keyframes ecoEmeraldPulse {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes ecoLogoReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ecoWordReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ecoFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ecoCardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ecoFormSwap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ecoAlertEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ecoDividerExpand {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ecoCanopyBreeze {
+  0% {
+    transform: translate3d(0%, 0%, 0) rotate(-0.8deg) scale(1.03);
+  }
+  50% {
+    transform: translate3d(0.9%, -0.5%, 0) rotate(0.9deg) scale(1.045);
+  }
+  100% {
+    transform: translate3d(-0.6%, 0.4%, 0) rotate(-0.6deg) scale(1.035);
+  }
+}
+
+@keyframes ecoLeafFallA {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0) rotate(-18deg) scale(var(--leaf-scale, 1));
+  }
+  10% {
+    opacity: var(--leaf-opacity, 0.8);
+  }
+  40% {
+    transform: translate3d(calc(var(--leaf-sway, 42px) * 0.9), 34vh, 0) rotate(112deg)
+      scale(var(--leaf-scale, 1));
+  }
+  75% {
+    transform: translate3d(calc(var(--leaf-sway, 42px) * -0.4), 76vh, 0) rotate(245deg)
+      scale(var(--leaf-scale, 1));
+    opacity: var(--leaf-opacity, 0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--leaf-sway, 42px) * 0.8), 112vh, 0) rotate(360deg)
+      scale(var(--leaf-scale, 1));
+  }
+}
+
+@keyframes ecoLeafFallB {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0) rotate(25deg) scale(var(--leaf-scale, 1));
+  }
+  12% {
+    opacity: var(--leaf-opacity, 0.72);
+  }
+  45% {
+    transform: translate3d(calc(var(--leaf-sway, -48px) * 0.85), 40vh, 0) rotate(-95deg)
+      scale(var(--leaf-scale, 1));
+  }
+  80% {
+    transform: translate3d(calc(var(--leaf-sway, -48px) * -0.3), 82vh, 0) rotate(-220deg)
+      scale(var(--leaf-scale, 1));
+    opacity: var(--leaf-opacity, 0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--leaf-sway, -48px) * 0.65), 112vh, 0) rotate(-325deg)
+      scale(var(--leaf-scale, 1));
+  }
+}
+
+@keyframes ecoLeafSway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1.8deg) translate3d(4px, 3px, 0);
+  }
+}
+
+@keyframes ecoGlowPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 10px 30px -10px rgba(154, 240, 88, 0.52),
+      0 0 22px rgba(130, 232, 92, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 12px 36px -8px rgba(168, 248, 102, 0.68),
+      0 0 32px rgba(130, 232, 92, 0.34);
+  }
+}
+
+.eco-ken-burns {
+  animation: ecoKenBurns 32s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.eco-canopy-breeze {
+  animation: ecoCanopyBreeze 14s ease-in-out infinite alternate;
+  transform-origin: 55% 0%;
+}
+
+.eco-leaf-sway {
+  animation: ecoLeafSway 9s ease-in-out infinite;
+  transform-origin: top left;
+}
+
+.eco-leaf-fall-a {
+  animation: ecoLeafFallA var(--leaf-dur, 16s) linear var(--leaf-delay, 0s) infinite;
+}
+
+.eco-leaf-fall-b {
+  animation: ecoLeafFallB var(--leaf-dur, 20s) linear var(--leaf-delay, 0s) infinite;
+}
+
+.eco-btn-glow {
+  animation: ecoGlowPulse 4.2s ease-in-out infinite;
+}
+
+.eco-ray-a {
+  animation: ecoRayDriftA 20s ease-in-out infinite alternate;
+}
+
+.eco-ray-b {
+  animation: ecoRayDriftB 26s ease-in-out infinite alternate;
+}
+
+.eco-mist-a {
+  animation: ecoMistDrift 24s ease-in-out infinite alternate;
+}
+
+.eco-mist-b {
+  animation: ecoMistDriftReverse 32s ease-in-out infinite alternate;
+}
+
+.eco-firefly {
+  animation: ecoFirefly var(--ff-dur, 10s) ease-in-out var(--ff-delay, 0s) infinite;
+}
+
+.eco-emerald-edge {
+  animation: ecoEmeraldPulse 5.5s ease-in-out infinite;
+}
+
+.eco-logo-reveal {
+  animation: ecoLogoReveal 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.eco-word-reveal {
+  display: inline-block;
+  animation: ecoWordReveal 540ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.eco-fade-up {
+  animation: ecoFadeUp 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.eco-card-enter {
+  animation: ecoCardEnter 520ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.eco-form-swap {
+  animation: ecoFormSwap 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.eco-alert-enter {
+  animation: ecoAlertEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.eco-divider-expand {
+  transform-origin: left center;
+  animation: ecoDividerExpand 560ms cubic-bezier(0.16, 1, 0.3, 1) 820ms both;
+}
+
+.eco-parallax-layer {
+  transform: translate3d(
+    calc(var(--px, 0px) * var(--depth, 1)),
+    calc(var(--py, 0px) * var(--depth, 1)),
+    0
+  );
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Pause decorative motion automatically when the browser tab is hidden */
+.auth-paused .eco-ken-burns,
+.auth-paused .eco-canopy-breeze,
+.auth-paused .eco-leaf-sway,
+.auth-paused .eco-leaf-fall-a,
+.auth-paused .eco-leaf-fall-b,
+.auth-paused .eco-btn-glow,
+.auth-paused .eco-ray-a,
+.auth-paused .eco-ray-b,
+.auth-paused .eco-mist-a,
+.auth-paused .eco-mist-b,
+.auth-paused .eco-firefly,
+.auth-paused .eco-emerald-edge {
+  animation-play-state: paused !important;
+}
+
+/* Animated focus underline indicator for auth inputs */
+.eco-input-wrap::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #4CAF70, #C6F36B);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eco-input-wrap:focus-within::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Custom emerald glass autofill styling so browser autofill stays legible */
+.eco-glass-input:-webkit-autofill,
+.eco-glass-input:-webkit-autofill:hover,
+.eco-glass-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f3faf4;
+  -webkit-box-shadow: 0 0 0 1000px rgba(10, 34, 22, 0.72) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .eco-ken-burns,
+  .eco-canopy-breeze,
+  .eco-leaf-sway,
+  .eco-leaf-fall-a,
+  .eco-leaf-fall-b,
+  .eco-btn-glow,
+  .eco-ray-a,
+  .eco-ray-b,
+  .eco-mist-a,
+  .eco-mist-b,
+  .eco-firefly,
+  .eco-emerald-edge,
+  .eco-parallax-layer {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  .eco-firefly,
+  .eco-leaf-fall-a,
+  .eco-leaf-fall-b {
+    display: none !important;
+  }
+
+  .eco-logo-reveal,
+  .eco-word-reveal,
+  .eco-fade-up,
+  .eco-card-enter,
+  .eco-form-swap,
+  .eco-alert-enter,
+  .eco-divider-expand {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C7D3C9;
+  border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #283F32;
+}

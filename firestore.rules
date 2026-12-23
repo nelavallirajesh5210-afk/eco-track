@@ -1,0 +1,581 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(id) {
+      return id is string && id.size() == 10 && id.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidMonthKey(id) {
+      return id is string && id.size() == 7 && id.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isPosNumber(val, maxVal) {
+      return val is number && val > 0 && val <= maxVal;
+    }
+
+    // Validation Blueprints (called on BOTH create and update; no existing()/diff() inside helpers)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'householdSize',
+          'gridProfile',
+          'defaultCarFuel',
+          'dataMode',
+          'distanceUnit',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'photoURL',
+          'country',
+          'preferredTransport',
+          'onboardingCompleted',
+          'householdSize',
+          'gridProfile',
+          'defaultCarFuel',
+          'dataMode',
+          'distanceUnit',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && (!('country' in data) || (data.country is string && data.country.size() >= 1 && data.country.size() <= 80))
+        && (!('preferredTransport' in data) || data.preferredTransport in ['car', 'bus', 'train', 'bike', 'walking'])
+        && (!('onboardingCompleted' in data) || data.onboardingCompleted is bool)
+        && isPosNumber(data.householdSize, 20)
+        && data.gridProfile in ['average', 'renewable', 'coal-heavy']
+        && data.defaultCarFuel in ['petrol', 'hybrid', 'electric']
+        && data.dataMode in ['demo', 'personal', 'combined']
+        && data.distanceUnit in ['km', 'mi']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data, userId) {
+      return data.keys().hasAll(['ownerId', 'email', 'emailVerified', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'emailVerified', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.emailVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'date',
+          'category',
+          'label',
+          'quantity',
+          'unit',
+          'co2Kg',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'date',
+          'category',
+          'label',
+          'quantity',
+          'unit',
+          'co2Kg',
+          'notes',
+          'transportMode',
+          'carFuelType',
+          'foodType',
+          'nonVegSubtype',
+          'gridProfile',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && isValidDateKey(data.date)
+        && data.category in ['transportation', 'food', 'electricity']
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && isPosNumber(data.quantity, 100000)
+        && data.unit in ['km', 'meals', 'kWh']
+        && isNonNegNumber(data.co2Kg, 100000)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240))
+        && (!('transportMode' in data) || data.transportMode in ['car', 'bike', 'bus', 'train', 'walking'])
+        && (!('carFuelType' in data) || data.carFuelType in ['petrol', 'hybrid', 'electric'])
+        && (!('foodType' in data) || data.foodType in ['vegetarian', 'non-vegetarian', 'other'])
+        && (!('nonVegSubtype' in data) || data.nonVegSubtype in ['poultry-fish', 'beef-heavy'])
+        && (!('gridProfile' in data) || data.gridProfile in ['average', 'renewable', 'coal-heavy'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBudget(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'monthlyTargetKg',
+          'weeklyTargetKg',
+          'dailyTargetKg',
+          'transportationCapKg',
+          'foodCapKg',
+          'electricityCapKg',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'monthlyTargetKg',
+          'weeklyTargetKg',
+          'dailyTargetKg',
+          'transportationCapKg',
+          'foodCapKg',
+          'electricityCapKg',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && isPosNumber(data.monthlyTargetKg, 10000)
+        && isPosNumber(data.weeklyTargetKg, 10000)
+        && isPosNumber(data.dailyTargetKg, 10000)
+        && isPosNumber(data.transportationCapKg, 10000)
+        && isPosNumber(data.foodCapKg, 10000)
+        && isPosNumber(data.electricityCapKg, 10000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailySummary(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'ownerId',
+          'date',
+          'transportationKg',
+          'foodKg',
+          'electricityKg',
+          'totalKg',
+          'entryCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'date',
+          'transportationKg',
+          'foodKg',
+          'electricityKg',
+          'totalKg',
+          'entryCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.date == dateKey
+        && isNonNegNumber(data.transportationKg, 100000)
+        && isNonNegNumber(data.foodKg, 100000)
+        && isNonNegNumber(data.electricityKg, 100000)
+        && isNonNegNumber(data.totalKg, 300000)
+        && isNonNegNumber(data.entryCount, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMonthlyAnalytics(data, userId, monthKey) {
+      return data.keys().hasAll([
+          'ownerId',
+          'month',
+          'transportationKg',
+          'foodKg',
+          'electricityKg',
+          'totalKg',
+          'entryCount',
+          'monthlyTargetKg',
+          'budgetUsagePct',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'month',
+          'transportationKg',
+          'foodKg',
+          'electricityKg',
+          'totalKg',
+          'entryCount',
+          'monthlyTargetKg',
+          'budgetUsagePct',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.month == monthKey
+        && isNonNegNumber(data.transportationKg, 1000000)
+        && isNonNegNumber(data.foodKg, 1000000)
+        && isNonNegNumber(data.electricityKg, 1000000)
+        && isNonNegNumber(data.totalKg, 3000000)
+        && isNonNegNumber(data.entryCount, 10000)
+        && isPosNumber(data.monthlyTargetKg, 10000)
+        && isNonNegNumber(data.budgetUsagePct, 100000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReductionGoal(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'targetMonthlyKg',
+          'baselineMonthlyKg',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'targetMonthlyKg',
+          'baselineMonthlyKg',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && isPosNumber(data.targetMonthlyKg, 10000)
+        && isNonNegNumber(data.baselineMonthlyKg, 100000)
+        && (!('note' in data) || (data.note is string && data.note.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCoachRecommendation(data, userId, recId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'recommendationId',
+          'status',
+          'category',
+          'estimatedSavingKg',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'recommendationId',
+          'status',
+          'category',
+          'estimatedSavingKg',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.recommendationId is string
+        && data.recommendationId == recId
+        && data.recommendationId.size() >= 1
+        && data.recommendationId.size() <= 64
+        && data.status in ['active', 'completed', 'dismissed']
+        && data.category in ['transportation', 'food', 'electricity']
+        && isNonNegNumber(data.estimatedSavingKg, 10000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users collection (non-PII profile & preferences)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'country',
+          'preferredTransport',
+          'onboardingCompleted',
+          'householdSize',
+          'gridProfile',
+          'defaultCarFuel',
+          'dataMode',
+          'distanceUnit',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Isolated PII account document
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'account' && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && docId == 'account'
+          && isOwner(userId)
+          && isValidPrivateAccount(incoming(), userId)
+          && incoming().email == request.auth.token.email
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && docId == 'account'
+          && isOwner(userId)
+          && isValidPrivateAccount(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().email == request.auth.token.email
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'emailVerified', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && docId == 'account' && isOwner(userId);
+      }
+
+      // User activities (transportation, food, electricity)
+      match /activities/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId)
+          && isValidActivity(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId)
+          && isValidActivity(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date',
+            'category',
+            'label',
+            'quantity',
+            'unit',
+            'co2Kg',
+            'notes',
+            'transportMode',
+            'carFuelType',
+            'foodType',
+            'nonVegSubtype',
+            'gridProfile',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+      }
+
+      // Carbon budget settings
+      match /budgets/{budgetId} {
+        allow get: if isValidId(userId) && budgetId == 'current' && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && budgetId == 'current'
+          && isOwner(userId)
+          && isValidBudget(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && budgetId == 'current'
+          && isOwner(userId)
+          && isValidBudget(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'monthlyTargetKg',
+            'weeklyTargetKg',
+            'dailyTargetKg',
+            'transportationCapKg',
+            'foodCapKg',
+            'electricityCapKg',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && budgetId == 'current' && isOwner(userId);
+      }
+
+      // Saved daily CO2e summaries
+      match /dailySummaries/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidDailySummary(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidDailySummary(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'transportationKg',
+            'foodKg',
+            'electricityKg',
+            'totalKg',
+            'entryCount',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+      }
+
+      // Saved monthly analytics snapshots
+      match /monthlyAnalytics/{monthKey} {
+        allow get: if isValidId(userId) && isValidMonthKey(monthKey) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidMonthKey(monthKey)
+          && isOwner(userId)
+          && isValidMonthlyAnalytics(incoming(), userId, monthKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidMonthKey(monthKey)
+          && isOwner(userId)
+          && isValidMonthlyAnalytics(incoming(), userId, monthKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().month == existing().month
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'transportationKg',
+            'foodKg',
+            'electricityKg',
+            'totalKg',
+            'entryCount',
+            'monthlyTargetKg',
+            'budgetUsagePct',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidMonthKey(monthKey) && isOwner(userId);
+      }
+
+      // Smart Carbon Reduction Coach goal
+      match /goals/{goalId} {
+        allow get: if isValidId(userId) && goalId == 'reduction' && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && goalId == 'reduction'
+          && isOwner(userId)
+          && isValidReductionGoal(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && goalId == 'reduction'
+          && isOwner(userId)
+          && isValidReductionGoal(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetMonthlyKg',
+            'baselineMonthlyKg',
+            'note',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && goalId == 'reduction' && isOwner(userId);
+      }
+
+      // Smart Carbon Reduction Coach recommendation tracking
+      match /coachRecommendations/{recId} {
+        allow get: if isValidId(userId) && isValidId(recId) && recId.size() <= 64 && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(recId)
+          && recId.size() <= 64
+          && isOwner(userId)
+          && isValidCoachRecommendation(incoming(), userId, recId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(recId)
+          && recId.size() <= 64
+          && isOwner(userId)
+          && isValidCoachRecommendation(incoming(), userId, recId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().recommendationId == existing().recommendationId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'category',
+            'estimatedSavingKg',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(recId) && recId.size() <= 64 && isOwner(userId);
+      }
+    }
+  }
+}

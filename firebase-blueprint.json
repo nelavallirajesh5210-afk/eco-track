@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user display preferences and EcoTrack calculation defaults (PII email isolated under private subcollection).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "preferredTransport": { "type": "string", "enum": ["car", "bus", "train", "bike", "walking"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "householdSize": { "type": "number" },
+        "gridProfile": { "type": "string", "enum": ["average", "renewable", "coal-heavy"] },
+        "defaultCarFuel": { "type": "string", "enum": ["petrol", "hybrid", "electric"] },
+        "dataMode": { "type": "string", "enum": ["demo", "personal", "combined"] },
+        "distanceUnit": { "type": "string", "enum": ["km", "mi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "householdSize", "gridProfile", "defaultCarFuel", "dataMode", "distanceUnit", "createdAt", "updatedAt"]
+    },
+    "UserPrivateAccount": {
+      "title": "UserPrivateAccount",
+      "description": "Isolated PII document storing authenticated user email address.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "emailVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "emailVerified", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Single logged carbon-emitting activity across transportation, food, or electricity.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "category": { "type": "string", "enum": ["transportation", "food", "electricity"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["km", "meals", "kWh"] },
+        "co2Kg": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "transportMode": { "type": "string", "enum": ["car", "bike", "bus", "train", "walking"] },
+        "carFuelType": { "type": "string", "enum": ["petrol", "hybrid", "electric"] },
+        "foodType": { "type": "string", "enum": ["vegetarian", "non-vegetarian", "other"] },
+        "nonVegSubtype": { "type": "string", "enum": ["poultry-fish", "beef-heavy"] },
+        "gridProfile": { "type": "string", "enum": ["average", "renewable", "coal-heavy"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "category", "label", "quantity", "unit", "co2Kg", "createdAt", "updatedAt"]
+    },
+    "CarbonBudgetDoc": {
+      "title": "CarbonBudgetDoc",
+      "description": "User carbon budget targets and per-category caps.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "monthlyTargetKg": { "type": "number" },
+        "weeklyTargetKg": { "type": "number" },
+        "dailyTargetKg": { "type": "number" },
+        "transportationCapKg": { "type": "number" },
+        "foodCapKg": { "type": "number" },
+        "electricityCapKg": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "monthlyTargetKg", "weeklyTargetKg", "dailyTargetKg", "transportationCapKg", "foodCapKg", "electricityCapKg", "createdAt", "updatedAt"]
+    },
+    "DailySummaryDoc": {
+      "title": "DailySummaryDoc",
+      "description": "Aggregated daily CO2e summary computed from the user's activities for a specific calendar date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "transportationKg": { "type": "number" },
+        "foodKg": { "type": "number" },
+        "electricityKg": { "type": "number" },
+        "totalKg": { "type": "number" },
+        "entryCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "transportationKg", "foodKg", "electricityKg", "totalKg", "entryCount", "createdAt", "updatedAt"]
+    },
+    "MonthlyAnalyticsDoc": {
+      "title": "MonthlyAnalyticsDoc",
+      "description": "Aggregated monthly CO2e totals and budget usage snapshot for a YYYY-MM period.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$", "maxLength": 7 },
+        "transportationKg": { "type": "number" },
+        "foodKg": { "type": "number" },
+        "electricityKg": { "type": "number" },
+        "totalKg": { "type": "number" },
+        "entryCount": { "type": "number" },
+        "monthlyTargetKg": { "type": "number" },
+        "budgetUsagePct": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "month", "transportationKg", "foodKg", "electricityKg", "totalKg", "entryCount", "monthlyTargetKg", "budgetUsagePct", "createdAt", "updatedAt"]
+    },
+    "ReductionGoalDoc": {
+      "title": "ReductionGoalDoc",
+      "description": "User-defined monthly carbon reduction target and baseline under Smart Carbon Reduction Coach.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetMonthlyKg": { "type": "number" },
+        "baselineMonthlyKg": { "type": "number" },
+        "note": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "targetMonthlyKg", "baselineMonthlyKg", "createdAt", "updatedAt"]
+    },
+    "CoachRecommendationStateDoc": {
+      "title": "CoachRecommendationStateDoc",
+      "description": "Persisted completion or dismissal status for a Smart Carbon Reduction Coach recommendation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recommendationId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "completed", "dismissed"] },
+        "category": { "type": "string", "enum": ["transportation", "food", "electricity"] },
+        "estimatedSavingKg": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "recommendationId", "status", "category", "estimatedSavingKg", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and calculation preferences."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateAccount" },
+      "description": "Private PII document (account) strictly isolated to the owning user."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "User-owned transportation, food, and electricity emission entries."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/CarbonBudgetDoc" },
+      "description": "User-owned carbon budget and category cap configuration."
+    },
+    "/users/{userId}/dailySummaries/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailySummaryDoc" },
+      "description": "User-owned daily aggregated carbon footprint calculations."
+    },
+    "/users/{userId}/monthlyAnalytics/{monthKey}": {
+      "schema": { "$ref": "#/entities/MonthlyAnalyticsDoc" },
+      "description": "User-owned monthly aggregated carbon analytics and budget utilization."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/ReductionGoalDoc" },
+      "description": "User-owned monthly carbon reduction goal (goalId == 'reduction')."
+    },
+    "/users/{userId}/coachRecommendations/{recId}": {
+      "schema": { "$ref": "#/entities/CoachRecommendationStateDoc" },
+      "description": "User-owned status tracking for Smart Carbon Reduction Coach recommendations."
+    }
+  }
+}

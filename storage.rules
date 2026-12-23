@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isAllowedAvatarContentType() {
+      return request.resource.contentType in [
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+      ];
+    }
+
+    function isWithinAvatarSizeLimit() {
+      return request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024;
+    }
+
+    // User profile avatar: strictly isolated to the verified owning user
+    match /users/{userId}/profile/avatar {
+      allow read: if isVerifiedOwner(userId);
+      allow create, update: if isVerifiedOwner(userId)
+        && isAllowedAvatarContentType()
+        && isWithinAvatarSizeLimit();
+      allow delete: if isVerifiedOwner(userId);
+    }
+  }
+}

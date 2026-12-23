@@ -1,0 +1,6 @@
+{
+  "name": "EcoTrack – Smart Carbon Footprint Tracker",
+  "description": "A sustainability dashboard for tracking daily CO₂ emissions across transportation, food, and electricity, analyzing trends, managing carbon budgets, and receiving tailored guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
